@@ -642,9 +642,9 @@ checksum = "0ce7134b9999ecaf8bcd65542e436736ef32ddca1b3e06094cb6ec5755203b80"
 
 [[package]]
 name = "flate2"
-version = "1.1.10"
+version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb"
+checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
 dependencies = [
  "crc32fast",
  "miniz_oxide",
@@ -1185,9 +1185,9 @@ dependencies = [
 
 [[package]]
 name = "kraken-crypto"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fccac96219ecb9f2ef065c4b1ae9cc208a4f43c7bdc9e2ce78530379f107d948"
+checksum = "f7cbcef8b5888d8efa1e09164916ac967bc7fa190e7a25b9d106de61d6f17b6a"
 dependencies = [
  "base64 0.22.1",
  "hmac",
@@ -1223,9 +1223,9 @@ dependencies = [
 
 [[package]]
 name = "kraken-network"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8676e205a7a4ed6d62948f89e4c9c3be88119e9555067a851d812e5aedd3ea84"
+checksum = "d3c0f94a43605f4dc6912ffb8003834c82d21e0c4d50ea5e52aabf019076913e"
 dependencies = [
  "kraken-crypto",
  "reqwest",
@@ -1238,9 +1238,9 @@ dependencies = [
 
 [[package]]
 name = "kraken-spot-api"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "84813d6b118420aac234e072da983f6fe7721dc3f0ff006b5815dd564e66405e"
+checksum = "42b0d62ea31956a0c9fd6f6d4e3b262506fc65de5de07d616686aade9694942c"
 dependencies = [
  "kraken-network",
  "rust_decimal",
