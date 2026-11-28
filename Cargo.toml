@@ -17,7 +17,7 @@ repository = "https://github.com/crypt0p1a/kraken-trading-bot"
 
 [workspace.dependencies]
 # the Kraken Spot REST API, from crates.io: https://github.com/crypt0p1a/kraken-rust
-kraken-spot-api = "0.1.0"
+kraken-spot-api = "0.2.0"
 
 # crates of the workspace
 # its types only unless a crate asks for the database: a browser has none
