@@ -79,6 +79,13 @@ async fn places_the_buy_again_once_the_price_left_it_behind() {
     assert_eq!(open_orders(&bot), 0);
     let action = &bot.storage().actions_of(1, 1).unwrap()[0];
     assert_eq!(action.kind, ActionKind::BuyCancelled);
+    // the buy it cancelled, and why
+    assert_eq!(action.price, Some(d("49500")));
+    assert_eq!(
+        action.amount,
+        Some(bot.storage().orders_of(1).unwrap()[0].volume)
+    );
+    assert!(action.reason.as_ref().unwrap().contains("above 50000"));
 
     // placed again at -1% of the new price
     assert_eq!(buy_price(&tick(&mut bot).await), d("49797"));

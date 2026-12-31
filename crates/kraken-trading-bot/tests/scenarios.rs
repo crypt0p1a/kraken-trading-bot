@@ -492,3 +492,77 @@ async fn trading_for_days_on_a_moving_market_only_makes_money() {
     assert!(bot.exchange().balance("ZUSD") >= Decimal::ZERO);
     assert!(bot.exchange().balance("XXBT") >= Decimal::ZERO);
 }
+
+/// What the buy of a manager of 50 USD costs, fees included
+async fn cost_of_a_buy(managers: &str) -> Decimal {
+    let mut bot = bot(exchange("1000"), managers).await;
+    let (_, amount, price, _) = placed(&tick(&mut bot, 1).await);
+    amount * price * d("1.0025")
+}
+
+#[tokio::test]
+async fn the_fees_are_counted_in_what_the_account_must_have() {
+    let one = "  - {id: 1, pair: XBTUSD, budget: 50, buy_below: 1, sell_above: 1.5}";
+    let cost = cost_of_a_buy(one).await;
+
+    // exactly what it costs: placed
+    let mut enough = bot(exchange(&cost.to_string()), one).await;
+    placed(&tick(&mut enough, 1).await);
+
+    // enough for the order, not for its fees; then short of the smallest amount
+    for missing in [cost * d("0.001"), d("0.000000000001")] {
+        let mut short = bot(exchange(&(cost - missing).to_string()), one).await;
+        let outcome = tick(&mut short, 1).await;
+        assert!(
+            matches!(&outcome, Outcome::Idle(reason) if reason.contains("the account has")),
+            "{outcome:?}"
+        );
+        assert!(open_orders(&short, 1).is_empty());
+        // told in the database too
+        let action = &short.storage().actions_of(1, 1).unwrap()[0];
+        assert_eq!(action.kind, ActionKind::Idle);
+        assert!(action.reason.as_ref().unwrap().contains("the account has"));
+    }
+}
+
+#[tokio::test]
+async fn two_managers_never_spend_the_same_money() {
+    let one = "  - {id: 1, pair: XBTUSD, budget: 50, buy_below: 1, sell_above: 1.5}";
+    let two =
+        format!("{one}\n  - {{id: 2, pair: XBTUSD, budget: 50, buy_below: 1, sell_above: 1.5}}");
+    let cost = cost_of_a_buy(one).await;
+
+    let mut enough = bot(exchange(&(cost + cost).to_string()), &two).await;
+    let report = enough.tick().await.unwrap();
+    assert!(matches!(report.outcomes[&1], Outcome::Placed { .. }));
+    assert!(matches!(report.outcomes[&2], Outcome::Placed { .. }));
+
+    let missing = d("0.000000000001");
+    let mut short = bot(exchange(&(cost + cost - missing).to_string()), &two).await;
+    let report = short.tick().await.unwrap();
+    assert!(matches!(report.outcomes[&1], Outcome::Placed { .. }));
+    assert!(matches!(report.outcomes[&2], Outcome::Idle(_)));
+}
+
+#[tokio::test]
+async fn an_order_placed_is_recorded_with_what_decided_it() {
+    let mut bot = bot(exchange("1000"), ONE).await;
+    let (_, amount, price, txid) = placed(&tick(&mut bot, 1).await);
+
+    let action = &bot.storage().actions_of(1, 1).unwrap()[0];
+    assert_eq!(action.kind, ActionKind::Buy);
+    assert_eq!((action.amount, action.price), (Some(amount), Some(price)));
+    assert_eq!(action.txid.as_ref(), Some(&txid));
+    assert!(action.reason.as_ref().unwrap().contains("reference 50000"));
+    // the price the buy was placed from, for its trailing
+    assert_eq!(
+        bot.storage().order_reference(&txid).unwrap(),
+        Some(d("50000"))
+    );
+
+    // a sell has none
+    bot.exchange().set_price(BTC, d("49000"));
+    let (side, _, _, txid) = placed(&tick(&mut bot, 1).await);
+    assert_eq!(side, OrderSide::Sell);
+    assert_eq!(bot.storage().order_reference(&txid).unwrap(), None);
+}

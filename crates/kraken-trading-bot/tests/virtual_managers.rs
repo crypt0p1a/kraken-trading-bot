@@ -242,6 +242,13 @@ async fn deletes_a_virtual_manager_the_account_cannot_pay_for_anymore() {
     assert_eq!(bot.storage().manager_balances(VIRTUAL).unwrap(), None);
     let actions = bot.storage().actions_of(VIRTUAL, 1).unwrap();
     assert_eq!(actions[0].kind, ActionKind::VirtualDeleted);
+    assert!(
+        actions[0]
+            .reason
+            .as_ref()
+            .unwrap()
+            .ends_with("3 ticks in a row")
+    );
 
     // gone, and not added again: no money is left for anybody
     for _ in 0..3 {
@@ -937,4 +944,59 @@ async fn never_gives_a_copy_the_crypto_of_a_buy_filled_during_the_synchronizatio
         "{third:?}"
     );
     assert!(holders(&bot).is_empty());
+}
+
+#[tokio::test]
+async fn a_copy_added_is_recorded_with_its_budget_and_why() {
+    let bot = with_a_virtual_manager().await;
+    let created = bot
+        .storage()
+        .actions_of(VIRTUAL, 10)
+        .unwrap()
+        .into_iter()
+        .find(|it| it.kind == ActionKind::VirtualCreated)
+        .unwrap();
+    assert_eq!(created.amount, Some(d("30")));
+    assert!(created.reason.unwrap().contains("copy of manager 1"));
+}
+
+#[tokio::test]
+async fn the_managers_get_the_free_crypto_in_turn() {
+    let mut bot = bot(with_free_xbt("70", "0.0024"), SELLERS, TWO_OF_XBT).await;
+    for _ in 0..4 {
+        bot.tick().await.unwrap();
+    }
+    let templates: Vec<i32> = holders(&bot)
+        .iter()
+        .map(|it| decode(it.id).template)
+        .collect();
+    assert_eq!(templates, [1, 3, 1, 3]);
+}
+
+#[tokio::test]
+async fn two_copies_never_sell_the_same_crypto() {
+    let mut bot = bot(with_free_xbt("70", "0.0012"), SELLERS, TWO_OF_XBT).await;
+    bot.tick().await.unwrap();
+    bot.tick().await.unwrap();
+    let copies = holders(&bot);
+    assert_eq!(copies.len(), 2);
+
+    // their sells cancelled, exactly what the first one sells left in the account
+    for copy in &copies {
+        let sell = bot.storage().orders_of(copy.id).unwrap()[0].txid.clone();
+        bot.exchange().cancel(&sell);
+    }
+    let left = copies[0].holding.unwrap();
+    assert!(left >= copies[1].holding.unwrap());
+    let xbt = bot.exchange().balance("XXBT");
+    bot.exchange().deposit("XXBT", left - xbt);
+
+    let report = bot.tick().await.unwrap();
+    let first = &report.outcomes[&copies[0].id];
+    assert!(matches!(first, Outcome::Placed { .. }), "{first:?}");
+    let second = &report.outcomes[&copies[1].id];
+    assert!(
+        matches!(second, Outcome::Idle(reason) if reason.contains("the account has 0 XXBT")),
+        "{second:?}"
+    );
 }
