@@ -19,6 +19,7 @@ fastrand.workspace = true
 kraken-dashboard-data = { workspace = true, features = ["database"] }
 humantime-serde.workspace = true
 kraken-spot-api.workspace = true
+trading-core.workspace = true
 trading-notify.workspace = true
 rusqlite.workspace = true
 rust_decimal.workspace = true
@@ -41,3 +42,7 @@ yata.workspace = true
 axum.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util"] }
 wiremock.workspace = true
+
+[lints.rust]
+# set by Kani: src/proofs.rs
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

@@ -148,6 +148,39 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
+  # three proofs with the real rust_decimal
+  kani:
+    name: Kani
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Kani
+        run: |
+          cargo install --locked kani-verifier --version 0.69.0
+          cargo kani setup
+          cargo kani -p kraken-trading-bot --lib
+
+  # the proofs on the calculations the bot runs
+  verus:
+    name: Verus
+    runs-on: ubuntu-24.04
+    env:
+      VERUS: 0.2026.12.28.7ade77e
+    steps:
+      - uses: actions/checkout@v7
+      # the one this version of Verus is built for
+      - uses: dtolnay/rust-toolchain@1.100.1
+      - name: Verus
+        run: |
+          curl -sSfL -o verus.zip "https://github.com/verus-lang/verus/releases/download/release/rolling/$VERUS/verus-$VERUS-x86-linux.zip"
+          unzip -q verus.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/verus-x86-linux" >> "$GITHUB_PATH"
+      - run: scripts/verus.sh
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+
   screenshots:
     name: Screenshots of the dashboard
     runs-on: ubuntu-latest

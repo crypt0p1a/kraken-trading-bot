@@ -1,23 +1,15 @@
 //! Prices and amounts of the limit orders, following the constraints of the pair. Port of the
 //! OrderPlanner of cex-trading-bot. The fee rates are ratios: 0.0025 for 0.25%
+//!
+//! The calculations are in `trading-core`, where they are proved: here, for a pair of Kraken
 
-use crate::decimal::percent;
 use crate::pair::PairRules;
-use rust_decimal::{Decimal, RoundingStrategy};
-
-fn round_price(price: Decimal, rules: &PairRules, strategy: RoundingStrategy) -> Decimal {
-    let rounded = price.round_dp_with_strategy(rules.price_decimals, strategy);
-    let ticks = (rounded / rules.tick_size).round_dp_with_strategy(0, strategy);
-    (ticks * rules.tick_size).normalize()
-}
+use rust_decimal::Decimal;
+use trading_core::planner;
 
 /// The reference price minus `buy_below`%, rounded down
 pub fn buy_price(reference: Decimal, buy_below: Decimal, rules: &PairRules) -> Decimal {
-    round_price(
-        reference * (Decimal::ONE - percent(buy_below)),
-        rules,
-        RoundingStrategy::ToNegativeInfinity,
-    )
+    planner::buy_price(reference, buy_below, &rules.limits())
 }
 
 /// Price at which selling `amount` brings back, fees deducted, at least `position_cost` plus
@@ -30,12 +22,7 @@ pub fn sell_price(
     fee_rate: Decimal,
     rules: &PairRules,
 ) -> Decimal {
-    let wanted = position_cost * (Decimal::ONE + percent(sell_above));
-    round_price(
-        wanted / (amount * (Decimal::ONE - fee_rate)),
-        rules,
-        RoundingStrategy::ToPositiveInfinity,
-    )
+    planner::sell_price(position_cost, amount, sell_above, fee_rate, &rules.limits())
 }
 
 /// Amount of base to buy at `price` with `quote`, fees included, None when the pair doesn't
@@ -46,29 +33,17 @@ pub fn buy_amount(
     fee_rate: Decimal,
     rules: &PairRules,
 ) -> Option<Decimal> {
-    if price <= Decimal::ZERO || quote <= Decimal::ZERO {
-        return None;
-    }
-    let amount = round_amount(quote / (price * (Decimal::ONE + fee_rate)), rules);
-    Some(amount).filter(|it| is_valid(*it, price, rules))
+    planner::buy_amount(quote, price, fee_rate, &rules.limits())
 }
 
 /// Rounds down `amount` to the decimals of the volume of the pair
 pub fn round_amount(amount: Decimal, rules: &PairRules) -> Decimal {
-    if amount <= Decimal::ZERO {
-        return Decimal::ZERO;
-    }
-    amount
-        .round_dp_with_strategy(rules.lot_decimals, RoundingStrategy::ToNegativeInfinity)
-        .normalize()
+    planner::round_amount(amount, &rules.limits())
 }
 
 /// Whether an order of `amount` at `price` respects the minimums of the pair
 pub fn is_valid(amount: Decimal, price: Decimal, rules: &PairRules) -> bool {
-    amount > Decimal::ZERO
-        && price > Decimal::ZERO
-        && amount >= rules.ordermin
-        && amount * price >= rules.costmin
+    planner::is_valid(amount, price, &rules.limits())
 }
 
 #[cfg(test)]

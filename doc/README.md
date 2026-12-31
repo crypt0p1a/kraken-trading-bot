@@ -8,6 +8,7 @@ The [README](../README.md) gets the bot running with Docker; everything else is 
 | [The bot](trading-bot.md) | the strategy, the configuration, several accounts, the virtual managers, the indicators, the web backend, the notifications, the database |
 | [The dashboard](dashboard.md) | its panels, its keys, the screen kept, the demo |
 | [Development](development.md) | the crates, running it with cargo, the demo and the screenshots, the checks, the tests |
+| [Formal verification](formal-verification.md) | what is proved of the bot, under which hypotheses, and what isn't |
 | [CI](ci.md) | what the CI checks, on every push and pull request |
 
 ## History

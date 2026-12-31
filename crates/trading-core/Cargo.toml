@@ -1,0 +1,24 @@
+[package]
+name = "trading-core"
+description = "The prices, the amounts, the decisions and the ledger of a manager, proved by Verus"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# what the crate guarantees is known to the crates which depend on it, when Verus checks them too
+[package.metadata.verus]
+verify = true
+
+[features]
+# only for Verus, which sets verus_keep_ghost: nothing of it in the bot
+proofs = ["dep:vstd"]
+
+[dependencies]
+rust_decimal.workspace = true
+vstd = { workspace = true, optional = true }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)'] }

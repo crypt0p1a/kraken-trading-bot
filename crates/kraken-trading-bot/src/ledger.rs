@@ -1,10 +1,13 @@
 //! What a manager has, computed from its budget and the executions of its orders. Port of the
 //! ManagerLedger of cex-trading-bot, the fees being in the quote (`fciq`)
+//!
+//! What each order changes is in `trading-core`, where it's proved: here, the orders and their order
 
 use crate::config::ManagerConfig;
 use crate::order::BotOrder;
 use kraken_spot_api::trading::OrderSide;
 use rust_decimal::Decimal;
+use trading_core::{Execution, Side, Totals};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Balances {
@@ -43,24 +46,6 @@ pub fn of(manager: &ManagerConfig, orders: &[BotOrder]) -> Balances {
 /// What a manager has which starts with `holding` of the base, bought with all its budget, or
 /// with its budget when None
 pub fn compute_holding(budget: Decimal, holding: Option<Decimal>, orders: &[BotOrder]) -> Balances {
-    let held = holding.unwrap_or_default();
-    let mut quote = if holding.is_some() {
-        Decimal::ZERO
-    } else {
-        budget
-    };
-    let mut base = held;
-    let mut quote_in_buy_order = Decimal::ZERO;
-    let mut base_in_sell_order = Decimal::ZERO;
-
-    // the position is what has been bought and not sold yet, with what it cost
-    let mut position_base = held;
-    let mut position_cost = if holding.is_some() {
-        budget
-    } else {
-        Decimal::ZERO
-    };
-
     let mut sorted: Vec<&BotOrder> = orders.iter().collect();
     sorted.sort_by(|a, b| {
         a.open_time
@@ -68,58 +53,37 @@ pub fn compute_holding(budget: Decimal, holding: Option<Decimal>, orders: &[BotO
             .then_with(|| a.txid.cmp(&b.txid))
     });
 
+    let mut totals = Totals::start(budget, holding);
     for order in sorted {
-        let executed = order.volume_executed;
-
-        match order.side {
-            OrderSide::Buy => {
-                let spent = order.cost + order.fee;
-                quote -= spent;
-                base += executed;
-                position_base += executed;
-                position_cost += spent;
-            }
-            OrderSide::Sell => {
-                quote += order.cost - order.fee;
-                base -= executed;
-
-                if executed >= position_base {
-                    position_base = Decimal::ZERO;
-                    position_cost = Decimal::ZERO;
-                } else if executed > Decimal::ZERO {
-                    position_cost *= (position_base - executed) / position_base;
-                    position_base -= executed;
-                }
-            }
-        }
-
-        if !order.is_final() {
-            let remaining = order.volume - executed;
-            if remaining > Decimal::ZERO {
-                match order.side {
-                    OrderSide::Buy => {
-                        let held = remaining * order.limit_price.unwrap_or_default();
-                        quote -= held;
-                        quote_in_buy_order += held;
-                    }
-                    OrderSide::Sell => {
-                        base -= remaining;
-                        base_in_sell_order += remaining;
-                    }
-                }
-            }
-        }
+        totals.apply(&execution(order));
     }
 
-    let entry_price = (position_base > Decimal::ZERO).then(|| position_cost / position_base);
+    // the position is what has been bought and not sold yet, with what it cost
+    let entry_price =
+        (totals.position_base > Decimal::ZERO).then(|| totals.position_cost / totals.position_base);
 
     Balances {
-        quote_available: quote,
-        quote_in_buy_order,
-        base_available: base,
-        base_in_sell_order,
-        position_cost,
+        quote_available: totals.quote,
+        quote_in_buy_order: totals.quote_in_buy_order,
+        base_available: totals.base,
+        base_in_sell_order: totals.base_in_sell_order,
+        position_cost: totals.position_cost,
         entry_price,
+    }
+}
+
+fn execution(order: &BotOrder) -> Execution {
+    Execution {
+        side: match order.side {
+            OrderSide::Buy => Side::Buy,
+            OrderSide::Sell => Side::Sell,
+        },
+        volume: order.volume,
+        executed: order.volume_executed,
+        cost: order.cost,
+        fee: order.fee,
+        limit: order.limit_price.unwrap_or_default(),
+        is_final: order.is_final(),
     }
 }
 

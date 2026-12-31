@@ -31,6 +31,8 @@ pub mod notify;
 pub mod order;
 pub mod pair;
 pub mod planner;
+#[cfg(kani)]
+mod proofs;
 pub mod pusher;
 pub mod rebuild;
 pub mod storage;

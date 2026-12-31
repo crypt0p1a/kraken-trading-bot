@@ -4,6 +4,7 @@ members = [
   "crates/kraken-dashboard",
   "crates/kraken-dashboard-data",
   "crates/kraken-trading-bot",
+  "crates/trading-core",
   "crates/trading-notify",
 ]
 
@@ -23,7 +24,11 @@ kraken-spot-api = "0.1.0"
 # its types only unless a crate asks for the database: a browser has none
 kraken-dashboard-data = { path = "crates/kraken-dashboard-data", default-features = false }
 kraken-trading-bot = { path = "crates/kraken-trading-bot" }
+trading-core = { path = "crates/trading-core" }
 trading-notify = { path = "crates/trading-notify" }
+
+# the proofs of trading-core only, never in a binary
+vstd = "=0.0.0-2026-12-27-0304"
 
 # trading bot
 # the indicators of the market (ATR, EMA, linear regression), on candles in f64
