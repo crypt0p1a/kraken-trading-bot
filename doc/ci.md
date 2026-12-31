@@ -18,6 +18,9 @@
   HTML and lcov reports as artifacts, at least 96% of the lines, nothing left out: the tests run
   the executables, the bot on a mocked Kraken (`KRAKEN_BOT_API_HOST`); sent to Codecov when the
   `CODECOV_TOKEN` secret is set
+- **verus**: the [proofs](formal-verification.md) on `trading-core`, the calculations the bot runs
+  (`scripts/verus.sh`)
+- **kani**: three proofs with the real `rust_decimal`
 - **msrv**: the workspace checked with the oldest Rust it supports, the `rust-version` of
   `Cargo.toml`
 - **deny**: [cargo deny](https://github.com/EmbarkStudios/cargo-deny) with

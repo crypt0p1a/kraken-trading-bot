@@ -1,9 +1,11 @@
 //! What a manager does next. Port of the ManagerStrategy of cex-trading-bot
+//!
+//! The decision is in `trading-core`, where it's proved: here, for a manager and a pair of Kraken
 
 use crate::ledger::Balances;
 use crate::pair::PairRules;
-use crate::planner;
 use rust_decimal::Decimal;
+use trading_core::strategy::{self, Step};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
@@ -36,46 +38,29 @@ pub struct Decision<'a> {
 
 /// Waits for its open order, sells what it holds or buys with everything it has
 pub fn decide(decision: &Decision) -> Action {
-    let Decision {
-        balances,
-        rules,
-        fee_rate,
-        ..
-    } = decision;
-
-    if decision.has_open_order {
-        return Action::Wait;
-    }
-
-    if balances.base_available > Decimal::ZERO && balances.position_cost > Decimal::ZERO {
-        let amount = planner::round_amount(balances.base_available, rules);
-        if amount > Decimal::ZERO {
-            let price = planner::sell_price(
-                balances.position_cost,
-                amount,
-                decision.sell_above,
-                *fee_rate,
-                rules,
-            );
-            if planner::is_valid(amount, price, rules) {
-                return Action::Sell { amount, price };
-            }
-        }
-        // otherwise, too small to be sold: buying more
-    }
-
-    if !decision.active {
-        return Action::Idle("closing: doesn't buy anymore".into());
-    }
-
-    let price = planner::buy_price(decision.reference, decision.buy_below, rules);
-    match planner::buy_amount(balances.quote_available, price, *fee_rate, rules) {
-        Some(amount) => Action::Buy { amount, price },
-        None => Action::Idle(format!(
+    let balances = decision.balances;
+    let step = strategy::decide(&strategy::Decision {
+        quote: balances.quote_available,
+        base: balances.base_available,
+        position_cost: balances.position_cost,
+        has_open_order: decision.has_open_order,
+        active: decision.active,
+        buy_below: decision.buy_below,
+        sell_above: decision.sell_above,
+        reference: decision.reference,
+        fee_rate: decision.fee_rate,
+        limits: decision.rules.limits(),
+    });
+    match step {
+        Step::Wait => Action::Wait,
+        Step::Closed => Action::Idle("closing: doesn't buy anymore".into()),
+        Step::TooSmall { price } => Action::Idle(format!(
             "can't buy with {} at {} (minimums of the pair)",
             balances.quote_available.normalize(),
             price
         )),
+        Step::Buy { amount, price } => Action::Buy { amount, price },
+        Step::Sell { amount, price } => Action::Sell { amount, price },
     }
 }
 

@@ -2,6 +2,7 @@
 
 use kraken_spot_api::market::AssetPair;
 use rust_decimal::Decimal;
+use trading_core::Limits;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PairRules {
@@ -55,6 +56,17 @@ pub fn display_asset(asset: &str) -> &str {
 }
 
 impl PairRules {
+    /// What the calculations of the orders need of it
+    pub fn limits(&self) -> Limits {
+        Limits {
+            price_decimals: self.price_decimals,
+            tick_size: self.tick_size,
+            lot_decimals: self.lot_decimals,
+            ordermin: self.ordermin,
+            costmin: self.costmin,
+        }
+    }
+
     /// Whether `name` designates this pair: Kraken name, alternate name or WebSocket name
     pub fn matches(name: &str, key: &str, pair: &AssetPair) -> bool {
         let name = name.trim();

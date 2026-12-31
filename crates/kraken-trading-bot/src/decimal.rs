@@ -1,16 +1,12 @@
-//! Exact decimals: the amounts of the bot are computed with [`Decimal`], never with floats. The
+//! Exact decimals: the amounts of the bot are computed with [`rust_decimal::Decimal`], never with floats. The
 //! models of `kraken-spot-api` already hold exact decimals, parsed from the strings of Kraken
 
-use rust_decimal::Decimal;
-
-/// `value`% as a ratio: 1.5 -> 0.015
-pub fn percent(value: Decimal) -> Decimal {
-    value / Decimal::ONE_HUNDRED
-}
+pub use trading_core::planner::percent;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rust_decimal::Decimal;
     use std::str::FromStr;
 
     #[test]
