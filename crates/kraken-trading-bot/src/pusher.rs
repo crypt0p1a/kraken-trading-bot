@@ -25,7 +25,7 @@ pub const SIGNATURE: &str = "x-kraken-push-signature";
 /// The signature of a push signed at `at`: HMAC-SHA256 of the key over `"<at>\n"` and the body as
 /// sent, compressed. kraken-dashboard-web checks it the same way
 pub fn sign(key: &[u8], at: i64, body: &[u8]) -> String {
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     // HMAC takes a key of any length
     let mut mac = Hmac::<sha2::Sha256>::new_from_slice(key).expect("a key of any length");
     mac.update(format!("{at}\n").as_bytes());
@@ -300,7 +300,7 @@ mod tests {
         let body = b"what do ya want for nothing?";
         // the time first: a body without it, signed at 0, is another message
         assert_ne!(sign(b"Jefe", 0, body), sign(b"Jefe", 1, body));
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         let mut mac = Hmac::<sha2::Sha256>::new_from_slice(b"Jefe").unwrap();
         mac.update(body);
         assert_eq!(
