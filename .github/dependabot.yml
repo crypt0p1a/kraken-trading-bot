@@ -10,6 +10,9 @@ updates:
     groups:
       crates:
         patterns: ["*"]
+    # tied to the version of Verus of the CI: updated together, by hand
+    ignore:
+      - dependency-name: vstd
     open-pull-requests-limit: 5
 
   # the actions of .github/workflows

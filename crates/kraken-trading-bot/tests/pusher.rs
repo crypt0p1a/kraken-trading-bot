@@ -17,7 +17,7 @@ fn key() -> String {
 /// The signature of a push, as kraken-dashboard-web checks it: HMAC-SHA256 of the key over the time
 /// it was signed and the body as sent
 fn signed_by_the_bot(headers: &axum::http::HeaderMap, body: &[u8]) -> bool {
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     let (Some(at), Some(signature)) = (
         headers
             .get("x-kraken-push-at")

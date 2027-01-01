@@ -272,7 +272,7 @@ async fn pushes_to_the_web_backend() {
             let stored = stored.clone();
             async move {
                 // signed with the key of the bot, over the body as sent
-                use hmac::{Hmac, Mac};
+                use hmac::{Hmac, KeyInit, Mac};
                 let at = headers["x-kraken-push-at"].to_str().unwrap();
                 let signature = headers["x-kraken-push-signature"].to_str().unwrap();
                 let mut mac =

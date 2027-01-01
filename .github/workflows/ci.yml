@@ -42,7 +42,7 @@ jobs:
           docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.28.0 \
             dir /repo --config /repo/.gitleaks.toml --redact --no-banner --exit-code 1
       - name: trufflehog, whole history (verified and unverified secrets)
-        uses: trufflesecurity/trufflehog@v3.99.9
+        uses: trufflesecurity/trufflehog@v3.100.1
         with:
           extra_args: --results=verified,unknown,unverified
       - name: no credentials file committed
