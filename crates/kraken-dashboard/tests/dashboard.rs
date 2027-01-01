@@ -380,7 +380,144 @@ fn draws_the_desk() {
     assert!(focused.contains("EQUITY"), "{focused}");
     app.on_key(KeyEvent::from(KeyCode::Char('?')));
     assert!(screen(&app, 120, 32).contains("HELP"));
-    assert!(screen(&app, 60, 20).contains("enlarge the terminal"));
+    // too small for the desk: the compact view, the help never over it
+    let small = screen(&app, 60, 20);
+    assert!(
+        small.contains("PORTFOLIO") && small.contains("P&L"),
+        "{small}"
+    );
+    assert!(
+        !small.contains("HELP") && !small.contains("enlarge"),
+        "{small}"
+    );
+}
+
+/// A screen smaller than the desk, a phone or a terminal too small: what the portfolio is worth
+/// and its charts, as many as it holds, nothing to move through
+#[test]
+fn shows_the_portfolio_on_a_small_screen() {
+    let fixture = path("compact");
+    let _storage = write(&fixture.path);
+    let (app, _database) = app(&fixture.path);
+
+    // a phone held up: two rows of two tiles, the three charts one above the other
+    let up = screen(&app, 50, 45);
+    for it in [
+        "KRAKEN",
+        "PORTFOLIO",
+        "P&L",
+        "REALIZED",
+        "TARGET",
+        "BY CRYPTO",
+    ] {
+        assert!(up.contains(it), "{it}: {up}");
+    }
+    // nothing of the desk: neither tables nor keys
+    for it in ["MANAGERS", "ORDERS", "TAPE", "QUIT"] {
+        assert!(!up.contains(it), "{it}: {up}");
+    }
+    // held sideways, wide and low: the tiles on a row, the charts side by side
+    let sideways = screen(&app, 108, 25);
+    let tiles = sideways
+        .lines()
+        .find(|it| it.contains("PORTFOLIO"))
+        .unwrap();
+    assert!(
+        tiles.contains("P&L") && tiles.contains("TARGET"),
+        "{sideways}"
+    );
+    // the charts side by side, not flat one above the other
+    let charts = sideways
+        .lines()
+        .find(|it| it.contains("PORTFOLIO ·"))
+        .unwrap();
+    assert!(charts.contains("P&L ·"), "{sideways}");
+    // a small window of a terminal: the portfolio still, fewer charts
+    let small = screen(&app, 40, 14);
+    assert!(small.contains("PORTFOLIO"), "{small}");
+    // nothing to read: its size only
+    assert!(screen(&app, 20, 8).contains("20×8"));
+    // the desk from 100 by 28
+    assert!(screen(&app, 100, 28).contains("MANAGERS"));
+}
+
+/// Where nothing else than the screen is typed on, a tablet or a phone: a tap stands for a key, as
+/// pressed. The footer and the badge of the account of the desk, the buttons of the compact view
+#[test]
+fn takes_a_tap_for_a_key() {
+    use kraken_dashboard::ui::tap;
+    use ratatui::layout::Rect;
+
+    let fixture = path("taps");
+    let _storage = write(&fixture.path);
+    let _alice = second_account(&fixture.path);
+    let (mut app, database) = app(&fixture.path);
+    // where a text is on the screen: (column, row)
+    let find = |screen: &str, text: &str| {
+        screen.lines().enumerate().find_map(|(row, line)| {
+            line.find(text)
+                .map(|at| (line[..at].chars().count() as u16, row as u16))
+        })
+    };
+    let pressed = |app: &mut App, key: kraken_dashboard::keys::KeyCode| {
+        if app.on_key(key) {
+            app.refresh(&database, true);
+        }
+    };
+
+    // the desk: a range of the footer, then the account of the header
+    let desk = Rect::new(0, 0, 260, 50);
+    let (column, row) = find(&screen(&app, 260, 50), " 7D ").unwrap();
+    let key = tap(&app, desk, column + 1, row).unwrap();
+    pressed(&mut app, key);
+    assert_eq!(app.range, Range::Week);
+    let (column, row) = find(&screen(&app, 260, 50), "▣").unwrap();
+    let key = tap(&app, desk, column + 2, row).unwrap();
+    pressed(&mut app, key);
+    assert_eq!(app.view, Some(1));
+    // the tables themselves aren't buttons
+    assert_eq!(tap(&app, desk, 20, 20), None);
+    // narrower, the status hides the end of the footer: nothing under it
+    let narrow = Rect::new(0, 0, 200, 50);
+    let footer = screen(&app, 200, 50);
+    let (column, row) = find(&footer, "SYNCED").unwrap();
+    assert_eq!(tap(&app, narrow, column, row), None);
+    let (column, row) = find(&footer, " 1H ").unwrap();
+    assert_eq!(
+        tap(&app, narrow, column + 1, row),
+        Some(kraken_dashboard::keys::KeyCode::Char('1'))
+    );
+
+    // a phone: the buttons of the compact view, the next account, the next range
+    let phone = Rect::new(0, 0, 50, 45);
+    let compact = screen(&app, 50, 45);
+    assert!(
+        compact.contains("ACCOUNT") && compact.contains("RANGE"),
+        "{compact}"
+    );
+    let (column, row) = find(&compact, "ACCOUNT").unwrap();
+    let key = tap(&app, phone, column, row + 1).unwrap();
+    pressed(&mut app, key);
+    assert_eq!(app.view, Some(2));
+    let (column, row) = find(&compact, "RANGE").unwrap();
+    let key = tap(&app, phone, column, row + 1).unwrap();
+    pressed(&mut app, key);
+    assert_eq!(app.range, Range::Month);
+    // the charts aren't buttons
+    assert_eq!(tap(&app, phone, 10, 40), None);
+}
+
+/// `DASHBOARD_COMPACT=1 cargo test -p kraken-dashboard compact_screens -- --ignored --nocapture`
+/// prints the compact view at the sizes of a phone
+#[test]
+#[ignore]
+fn compact_screens() {
+    let fixture = path("compact-print");
+    let _storage = write(&fixture.path);
+    let (app, _database) = app(&fixture.path);
+    for (width, height) in [(50, 45), (108, 25), (40, 14)] {
+        println!("{width}×{height}\n{}", screen(&app, width, height));
+    }
 }
 
 #[test]
