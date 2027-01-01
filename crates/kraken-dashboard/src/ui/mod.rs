@@ -284,7 +284,7 @@ fn render_ticker_tape(frame: &mut Frame, app: &App, area: Rect) {
             .map(|it| it.change_24h_percent)
             .or_else(|| {
                 let first = market.prices.first()?.1;
-                (first > 0.0).then(|| (last - first) / first * 100.0)
+                (first > 0.0).then_some((last - first) / first * 100.0)
             })
             .unwrap_or_default();
         let color = theme::trend(change);
