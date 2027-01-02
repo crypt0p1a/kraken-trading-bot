@@ -227,7 +227,8 @@ jobs:
               "cargo-registry": "/usr/local/cargo/registry",
               "cargo-target": "/build/target"
             }
-          skip-extraction: ${{ steps.cargo-mounts.outputs.cache-hit }}
+          # its extraction removes the old cache with sudo, which the runners of Eden don't have
+          skip-extraction: ${{ steps.cargo-mounts.outputs.cache-hit == 'true' || runner.environment != 'github-hosted' }}
       # the layers (the base images) in the cache of GitHub too
       - name: Build the image of kraken-trading-bot
         uses: docker/build-push-action@v7
