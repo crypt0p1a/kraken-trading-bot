@@ -28,7 +28,7 @@ env:
 jobs:
   secrets:
     name: Secrets (gitleaks + trufflehog)
-    runs-on: ubuntu-latest
+    runs-on: eden
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,7 +53,7 @@ jobs:
 
   lint:
     name: Format and clippy
-    runs-on: ubuntu-latest
+    runs-on: eden
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -67,7 +67,7 @@ jobs:
   # nor SQLite, compiled to WebAssembly
   wasm:
     name: Dashboard in WebAssembly
-    runs-on: ubuntu-latest
+    runs-on: eden
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -85,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        os: [eden, ubuntu-24.04-arm, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -107,7 +107,7 @@ jobs:
 
   coverage:
     name: Coverage
-    runs-on: ubuntu-latest
+    runs-on: eden
     env:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
@@ -151,7 +151,7 @@ jobs:
   # three proofs with the real rust_decimal
   kani:
     name: Kani
-    runs-on: ubuntu-latest
+    runs-on: eden
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -165,7 +165,7 @@ jobs:
   # the proofs on the calculations the bot runs
   verus:
     name: Verus
-    runs-on: ubuntu-24.04
+    runs-on: eden
     env:
       VERUS: 0.2026.12.28.7ade77e
     steps:
@@ -185,7 +185,7 @@ jobs:
 
   screenshots:
     name: Screenshots of the dashboard
-    runs-on: ubuntu-latest
+    runs-on: eden
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -204,7 +204,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: amd64, os: ubuntu-latest }
+          - { arch: amd64, os: eden }
           - { arch: arm64, os: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v7
@@ -261,7 +261,7 @@ jobs:
   # the oldest Rust the workspace builds with: the rust-version of Cargo.toml
   msrv:
     name: Minimum Rust version
-    runs-on: ubuntu-latest
+    runs-on: eden
     steps:
       - uses: actions/checkout@v7
       - name: The rust-version of Cargo.toml
@@ -277,7 +277,7 @@ jobs:
   # dependencies
   deny:
     name: Dependencies (cargo deny)
-    runs-on: ubuntu-latest
+    runs-on: eden
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -287,7 +287,7 @@ jobs:
   live-private:
     name: Dry run on the real Kraken (orders validated only)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: eden
     env:
       KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
       KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
@@ -318,7 +318,7 @@ jobs:
     name: Test report
     needs: [test, live-private]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: eden
     permissions:
       actions: read
       checks: write
