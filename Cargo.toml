@@ -34,20 +34,20 @@ vstd = "=0.0.0-2026-12-27-0304"
 # the indicators of the market (ATR, EMA, linear regression), on candles in f64
 yata = { version = "0.7.0", default-features = false }
 # the managers copied by the virtual managers, picked at random
-fastrand = "2.3.0"
+fastrand = "2.5.0"
 humantime-serde = "1.1.1"
 # notifications: only the async dispatcher, on rustls
 ntfy = { version = "0.9.1", default-features = false, features = ["async-dispatcher", "rustls"] }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 rust_decimal = { version = "1.43.0", features = ["serde-str"] }
 serde_norway = "0.9.42"
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
-serde = { version = "1.0.228", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 # float_roundtrip: a number read back is the number written, what the bot pushes as what it read
-serde_json = { version = "1.0.150", features = ["float_roundtrip"] }
-thiserror = "2.0.18"
+serde_json = { version = "1.0.158", features = ["float_roundtrip"] }
+thiserror = "2.0.32"
 tokio = { version = "1", default-features = false }
 
 # dashboard: the terminal UI, with its crossterm backend
@@ -56,7 +56,7 @@ ratatui = { version = "0.30.2", default-features = false, features = ["all-widge
 web-time = "1.1.0"
 
 # what the bot pushes to its web backend is compressed, and signed: HMAC-SHA256
-flate2 = "1.1.10"
+flate2 = "1.2.0"
 hex = "0.4.3"
 hmac = "0.13.0"
 sha2 = "0.11.3"
