@@ -6,7 +6,7 @@
 # SQLite database in /data (volume), the credentials in the environment.
 
 # ---- build ----
-FROM rust:1-bookworm AS builder
+FROM rust:1-trixie AS builder
 WORKDIR /build
 COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
@@ -18,7 +18,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 # ---- run ----
 # no shell, no package manager, non-root user (65532); rustls embeds its root certificates
-FROM gcr.io/distroless/cc-debian12:nonroot
+FROM gcr.io/distroless/cc-debian13:nonroot
 COPY --from=builder /kraken-trading-bot /usr/local/bin/kraken-trading-bot
 # the dashboard, on the same database: docker compose exec kraken-trading-bot kraken-dashboard
 COPY --from=builder /kraken-dashboard /usr/local/bin/kraken-dashboard
