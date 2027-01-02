@@ -25,10 +25,13 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
 
+# The self-hosted runners (eden, the Mac of Cryptopia) keep their files between jobs, so the code
+# of a pull request from a fork never runs on them, even once approved: those jobs fall back on
+# GitHub's runners (ubuntu-latest, macos-latest)
 jobs:
   secrets:
     name: Secrets (gitleaks + trufflehog)
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,7 +56,7 @@ jobs:
 
   lint:
     name: Format and clippy
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -67,7 +70,7 @@ jobs:
   # nor SQLite, compiled to WebAssembly
   wasm:
     name: Dashboard in WebAssembly
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -80,12 +83,20 @@ jobs:
           --no-default-features --target wasm32-unknown-unknown -- -D warnings
 
   test:
-    name: Tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Tests (${{ matrix.name }})
+    # the Mac of Cryptopia (m1-mac) for macOS, but GitHub's for the pull requests of forks: its
+    # runner keeps its files between the jobs, and the code of a fork doesn't run on it
+    runs-on: ${{ matrix.mac && (github.event.pull_request.head.repo.fork && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64"]')) || (github.event.pull_request.head.repo.fork && matrix.os == 'eden' && 'ubuntu-latest' || matrix.os) }}
+    # one Mac, one job at a time: a job that hangs doesn't hold the others
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [eden, ubuntu-24.04-arm, macos-latest, windows-latest]
+        include:
+          - { name: eden, os: eden }
+          - { name: ubuntu-24.04-arm, os: ubuntu-24.04-arm }
+          - { name: macos, mac: true }
+          - { name: windows-latest, os: windows-latest }
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -101,13 +112,13 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: junit-${{ matrix.os }}
+          name: junit-${{ matrix.name }}
           path: target/nextest/ci/junit.xml
           if-no-files-found: ignore
 
   coverage:
     name: Coverage
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     env:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
@@ -151,7 +162,7 @@ jobs:
   # three proofs with the real rust_decimal
   kani:
     name: Kani
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -165,7 +176,7 @@ jobs:
   # the proofs on the calculations the bot runs
   verus:
     name: Verus
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     env:
       VERUS: 0.2026.12.28.7ade77e
     steps:
@@ -185,7 +196,7 @@ jobs:
 
   screenshots:
     name: Screenshots of the dashboard
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -199,7 +210,7 @@ jobs:
 
   docker:
     name: Docker image (${{ matrix.arch }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && matrix.os == 'eden' && 'ubuntu-latest' || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -262,7 +273,7 @@ jobs:
   # the oldest Rust the workspace builds with: the rust-version of Cargo.toml
   msrv:
     name: Minimum Rust version
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     steps:
       - uses: actions/checkout@v7
       - name: The rust-version of Cargo.toml
@@ -278,7 +289,7 @@ jobs:
   # dependencies
   deny:
     name: Dependencies (cargo deny)
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
@@ -288,7 +299,7 @@ jobs:
   live-private:
     name: Dry run on the real Kraken (orders validated only)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     env:
       KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
       KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
@@ -319,7 +330,7 @@ jobs:
     name: Test report
     needs: [test, live-private]
     if: ${{ !cancelled() }}
-    runs-on: eden
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'eden' }}
     permissions:
       actions: read
       checks: write
